@@ -1,0 +1,894 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Build//Track">
+<title>Build//Track</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap');
+
+:root{
+  --bg: #12151A;
+  --bg-card: #1B1F26;
+  --bg-card-2: #20252E;
+  --bg-raised: #262B34;
+  --border: #2A2F3A;
+  --border-soft: #232833;
+  --text: #EDEEF2;
+  --text-dim: #9AA1AC;
+  --text-faint: #676F7B;
+  --accent: #E8A33D;
+  --accent-dim: #6b552b;
+  --accent-2: #3FA796;
+  --accent-2-dim: #26463f;
+  --danger: #C86B5B;
+  --danger-dim: #4a2c26;
+  --radius: 14px;
+}
+*{box-sizing:border-box; -webkit-tap-highlight-color: transparent;}
+html,body{height:100%;}
+body{
+  margin:0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Inter', -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  overscroll-behavior-y: contain;
+}
+#app{
+  max-width: 480px;
+  margin: 0 auto;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  background: radial-gradient(circle at 50% -10%, #1a1e26 0%, var(--bg) 45%);
+}
+.mono{ font-family: 'JetBrains Mono', monospace; }
+
+/* Header */
+header.topbar{
+  position: sticky; top:0; z-index: 20;
+  padding: env(safe-area-inset-top,0) 18px 0 18px;
+  background: rgba(18,21,26,0.92);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--border-soft);
+}
+.topbar-inner{ display:flex; align-items:center; justify-content:space-between; padding: 14px 0 12px 0;}
+.wordmark{ font-family:'JetBrains Mono'; font-weight:800; font-size:15px; letter-spacing: 0.02em; display:flex; align-items:center; gap:8px;}
+.wordmark .slashes{ color: var(--accent); }
+.topbar-stats{ display:flex; align-items:center; gap:10px; }
+.pill{
+  display:flex; align-items:center; gap:5px;
+  background: var(--bg-card-2);
+  border: 1px solid var(--border);
+  padding: 5px 9px;
+  border-radius: 999px;
+  font-family:'JetBrains Mono'; font-size: 12px; font-weight:600;
+}
+.pill .dot{ width:6px; height:6px; border-radius:50%; }
+.pill.streak .dot{ background: var(--accent); }
+.pill.level .dot{ background: var(--accent-2); }
+.icon-btn{
+  width:30px; height:30px; border-radius:50%;
+  border:1px solid var(--border);
+  background: var(--bg-card-2);
+  color: var(--text-dim);
+  display:flex; align-items:center; justify-content:center;
+  font-size:13px; cursor:pointer;
+}
+
+/* Build streak strip */
+.brickrow{ display:flex; gap:5px; padding: 0 0 14px 0; }
+.brick{
+  flex:1; height:7px; border-radius:3px;
+  background: var(--bg-card-2);
+  border: 1px solid var(--border);
+}
+.brick.filled{ background: var(--accent); border-color: var(--accent); }
+.brick.today{ box-shadow: 0 0 0 2px rgba(232,163,61,0.25); }
+
+/* Main scroll area */
+main{ flex:1; padding: 16px 18px 100px 18px; overflow-y:auto; }
+.screen{ display:none; animation: fade .25s ease; }
+.screen.active{ display:block; }
+@keyframes fade{ from{opacity:0; transform:translateY(4px);} to{opacity:1; transform:none;} }
+
+h1.page-title{ font-family:'JetBrains Mono'; font-size:20px; font-weight:700; margin: 4px 0 3px 0; }
+p.page-sub{ color: var(--text-dim); font-size: 13.5px; margin: 0 0 18px 0; line-height:1.5; }
+
+/* Cards */
+.card{
+  background: var(--bg-card);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius);
+  padding: 16px;
+  margin-bottom: 12px;
+}
+.card-tight{ padding: 13px 15px; }
+
+/* Tip card */
+.tip-card{
+  background: linear-gradient(150deg, var(--bg-card-2), var(--bg-card));
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--accent);
+  border-radius: var(--radius);
+  padding: 14px 16px;
+  margin-bottom: 16px;
+}
+.tip-eyebrow{ font-family:'JetBrains Mono'; font-size:10.5px; letter-spacing:0.08em; text-transform:uppercase; color: var(--accent); font-weight:700; margin-bottom:5px; }
+.tip-text{ font-size: 13.5px; line-height:1.55; color: var(--text); }
+
+/* Task list */
+.task{
+  display:flex; align-items:flex-start; gap:11px;
+  padding: 11px 0;
+  border-bottom: 1px solid var(--border-soft);
+}
+.task:last-child{ border-bottom:none; }
+.check{
+  width:21px; height:21px; min-width:21px; border-radius:6px;
+  border: 1.5px solid var(--border);
+  background: var(--bg-card-2);
+  display:flex; align-items:center; justify-content:center;
+  cursor:pointer; margin-top:1px;
+  transition: all .15s ease;
+}
+.check.done{ background: var(--accent-2); border-color: var(--accent-2); }
+.check svg{ width:12px; height:12px; opacity:0; transition: opacity .1s; }
+.check.done svg{ opacity:1; }
+.task-body{ flex:1; min-width:0; }
+.task-text{ font-size: 14px; line-height:1.4; }
+.task-text.done{ color: var(--text-faint); text-decoration: line-through; }
+.task-resource{ margin-top:5px; }
+.task-resource a{
+  font-size: 11.5px; color: var(--accent-2); text-decoration:none;
+  border-bottom: 1px dotted var(--accent-2-dim);
+}
+.reflect-box{ margin-top:8px; }
+.reflect-box textarea{
+  width:100%; background: var(--bg-card-2); border:1px solid var(--border);
+  border-radius:8px; padding:8px 10px; color:var(--text); font-family:'Inter';
+  font-size:13px; resize:none; min-height:52px;
+}
+.reflect-label{ font-size:10.5px; color: var(--text-faint); margin-bottom:4px; font-family:'JetBrains Mono'; letter-spacing:0.02em;}
+
+/* Week header (plan tab) */
+.week-block{ margin-bottom: 10px; }
+.week-head{
+  display:flex; align-items:center; justify-content:space-between;
+  padding: 13px 15px; cursor:pointer;
+  background: var(--bg-card);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius);
+}
+.week-head.open{ border-bottom-left-radius:0; border-bottom-right-radius:0; }
+.week-left{ display:flex; align-items:center; gap:11px; }
+.week-num{
+  font-family:'JetBrains Mono'; font-weight:700; font-size:12px;
+  width:30px; height:30px; border-radius:8px;
+  display:flex; align-items:center; justify-content:center;
+  background: var(--bg-card-2); border:1px solid var(--border); color:var(--text-dim);
+}
+.week-num.complete{ background: var(--accent-2-dim); border-color: var(--accent-2); color: var(--accent-2); }
+.week-title{ font-size:14px; font-weight:600; }
+.week-progress-text{ font-size:11px; color:var(--text-faint); margin-top:2px; }
+.chevron{ color:var(--text-faint); transition: transform .2s; font-size:11px; }
+.chevron.open{ transform: rotate(180deg); }
+.week-body{
+  border: 1px solid var(--border-soft); border-top:none;
+  border-bottom-left-radius: var(--radius); border-bottom-right-radius: var(--radius);
+  padding: 4px 15px 8px 15px;
+  display:none;
+}
+.week-body.open{ display:block; }
+.month-label{
+  font-family:'JetBrains Mono'; font-size:11px; letter-spacing:0.1em; text-transform:uppercase;
+  color: var(--text-faint); margin: 22px 0 8px 2px;
+}
+.month-label:first-child{ margin-top:0; }
+
+/* Progress bars */
+.bar-track{ height:7px; border-radius:4px; background: var(--bg-card-2); border:1px solid var(--border); overflow:hidden; }
+.bar-fill{ height:100%; background: linear-gradient(90deg, var(--accent-2), var(--accent)); border-radius:4px; }
+
+.stat-grid{ display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:12px; }
+.stat-box{ background:var(--bg-card); border:1px solid var(--border-soft); border-radius: var(--radius); padding:14px; }
+.stat-num{ font-family:'JetBrains Mono'; font-size:24px; font-weight:800; color:var(--accent); }
+.stat-label{ font-size:11px; color:var(--text-faint); margin-top:2px; }
+
+/* Review due card */
+.review-item{
+  display:flex; align-items:center; justify-content:space-between;
+  padding:11px 0; border-bottom:1px solid var(--border-soft);
+}
+.review-item:last-child{border-bottom:none;}
+.review-left{ font-size:13.5px; }
+.review-sub{ font-size:11px; color:var(--text-faint); margin-top:2px; }
+.btn-small{
+  font-family:'JetBrains Mono'; font-size:11px; font-weight:700;
+  background: var(--accent-2-dim); color: var(--accent-2);
+  border:1px solid var(--accent-2); border-radius:8px; padding:6px 10px;
+  cursor:pointer;
+}
+
+/* Resources */
+.res-group{ margin-bottom:18px; }
+.res-group-title{ font-size:13.5px; font-weight:700; margin-bottom:8px; }
+.res-link{
+  display:flex; align-items:center; justify-content:space-between;
+  padding:10px 13px; background:var(--bg-card); border:1px solid var(--border-soft);
+  border-radius:10px; margin-bottom:7px; text-decoration:none; color:var(--text);
+}
+.res-link:active{ background: var(--bg-card-2); }
+.res-link-text{ font-size:13px; }
+.res-link-arrow{ color:var(--accent-2); font-family:'JetBrains Mono'; font-size:13px; }
+
+/* Bottom nav */
+nav.bottomnav{
+  position: sticky; bottom:0; z-index:20;
+  background: rgba(18,21,26,0.94);
+  backdrop-filter: blur(10px);
+  border-top: 1px solid var(--border-soft);
+  padding: 8px 10px calc(10px + env(safe-area-inset-bottom,0)) 10px;
+  display:flex; justify-content:space-around;
+}
+.navbtn{
+  display:flex; flex-direction:column; align-items:center; gap:3px;
+  background:none; border:none; color:var(--text-faint);
+  font-family:'Inter'; font-size:10.5px; padding:4px 10px; cursor:pointer;
+}
+.navbtn svg{ width:19px; height:19px; }
+.navbtn.active{ color: var(--accent); }
+
+/* Modal */
+.modal-overlay{
+  position:fixed; inset:0; background: rgba(0,0,0,0.6);
+  display:none; align-items:flex-end; justify-content:center; z-index:50;
+}
+.modal-overlay.open{ display:flex; }
+.modal-sheet{
+  background: var(--bg-card); border:1px solid var(--border);
+  border-radius: 20px 20px 0 0; padding: 22px 20px calc(24px + env(safe-area-inset-bottom,0)) 20px;
+  max-width:480px; width:100%; max-height:82vh; overflow-y:auto;
+}
+.modal-title{ font-family:'JetBrains Mono'; font-weight:700; font-size:16px; margin-bottom:6px; }
+.modal-body{ font-size:13.5px; color:var(--text-dim); line-height:1.6; }
+.modal-body b{ color: var(--text); }
+.modal-body ol{ padding-left:18px; margin:10px 0; }
+.modal-body li{ margin-bottom:6px; }
+.modal-close{
+  margin-top:18px; width:100%; padding:12px; border-radius:10px;
+  background: var(--accent); border:none; color:#1a1206; font-weight:700; font-family:'JetBrains Mono'; font-size:13px;
+  cursor:pointer;
+}
+.streak-msg-banner{
+  margin-bottom:14px; padding:12px 14px; border-radius:12px;
+  font-size:13px; display:none; border:1px solid;
+}
+.streak-msg-banner.show{ display:block; }
+.streak-msg-banner.freeze{ background: var(--accent-dim); border-color: var(--accent); color:#ffd68a; }
+.streak-msg-banner.reset{ background: var(--bg-card-2); border-color: var(--border); color: var(--text-dim); }
+
+.empty-note{ color:var(--text-faint); font-size:12.5px; text-align:center; padding: 18px 10px; }
+</style>
+</head>
+<body>
+<div id="app">
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="wordmark"><span class="slashes">//</span>BUILD<span class="slashes">//</span>TRACK</div>
+      <div class="topbar-stats">
+        <div class="pill streak"><span class="dot"></span><span id="streakVal">0</span>d</div>
+        <div class="pill level"><span class="dot"></span>Lv<span id="levelVal">1</span></div>
+        <div class="icon-btn" onclick="openModal('install')">⤓</div>
+      </div>
+    </div>
+    <div class="brickrow" id="brickRow"></div>
+  </header>
+
+  <main>
+    <!-- TODAY -->
+    <section class="screen" id="screen-today">
+      <h1 class="page-title">Today</h1>
+      <p class="page-sub" id="todaySub"></p>
+
+      <div class="streak-msg-banner" id="streakBanner"></div>
+
+      <div class="tip-card">
+        <div class="tip-eyebrow">Today's principle</div>
+        <div class="tip-text" id="tipText"></div>
+      </div>
+
+      <div class="card" id="todayTasksCard"></div>
+    </section>
+
+    <!-- PLAN -->
+    <section class="screen" id="screen-plan">
+      <h1 class="page-title">12-Week Plan</h1>
+      <p class="page-sub">Tap a week to open it. Order within a week is yours — do what makes sense for your day.</p>
+      <div id="planList"></div>
+    </section>
+
+    <!-- RESOURCES -->
+    <section class="screen" id="screen-resources">
+      <h1 class="page-title">Resources</h1>
+      <p class="page-sub">Every free link from your plan, in one place.</p>
+      <div id="resList"></div>
+    </section>
+
+    <!-- PROGRESS -->
+    <section class="screen" id="screen-progress">
+      <h1 class="page-title">Progress</h1>
+      <p class="page-sub">Streak, mastery, and what's due for review.</p>
+
+      <div class="stat-grid">
+        <div class="stat-box"><div class="stat-num" id="statXP">0</div><div class="stat-label">Total XP</div></div>
+        <div class="stat-box"><div class="stat-num" id="statLongest">0</div><div class="stat-label">Longest streak (days)</div></div>
+        <div class="stat-box"><div class="stat-num" id="statTasks">0/0</div><div class="stat-label">Tasks complete</div></div>
+        <div class="stat-box"><div class="stat-num" id="statWeeks">0/12</div><div class="stat-label">Weeks complete</div></div>
+      </div>
+
+      <div class="card">
+        <div style="font-weight:700; font-size:13.5px; margin-bottom:8px;">Overall build progress</div>
+        <div class="bar-track"><div class="bar-fill" id="overallBar" style="width:0%"></div></div>
+      </div>
+
+      <div class="card">
+        <div style="font-weight:700; font-size:13.5px; margin-bottom:4px;">Due for spaced review</div>
+        <div style="font-size:11.5px; color:var(--text-faint); margin-bottom:8px;">Weeks you finished, resurfaced on a schedule so it actually sticks.</div>
+        <div id="reviewList"></div>
+      </div>
+
+      <div class="card">
+        <div style="font-weight:700; font-size:13.5px; margin-bottom:8px;">Recall log</div>
+        <div id="journalList"></div>
+      </div>
+    </section>
+  </main>
+
+  <nav class="bottomnav">
+    <button class="navbtn active" data-tab="today" onclick="setTab('today')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg>
+      Today
+    </button>
+    <button class="navbtn" data-tab="plan" onclick="setTab('plan')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
+      Plan
+    </button>
+    <button class="navbtn" data-tab="resources" onclick="setTab('resources')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2 2 7l10 5 10-5-10-5Z"/><path d="M2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
+      Resources
+    </button>
+    <button class="navbtn" data-tab="progress" onclick="setTab('progress')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="M7 15l4-6 4 3 5-8"/></svg>
+      Progress
+    </button>
+  </nav>
+</div>
+
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal-sheet">
+    <div class="modal-title" id="modalTitle"></div>
+    <div class="modal-body" id="modalBody"></div>
+    <button class="modal-close" onclick="closeModal()">Got it</button>
+  </div>
+</div>
+
+<script>
+/* ---------------- DATA ---------------- */
+
+const WEEKS = [
+ {id:1, month:1, title:"JavaScript refresher", tasks:[
+   {id:"w1-1", text:"Arrow functions, array methods (map/filter/reduce)", resource:{label:"freeCodeCamp JS", url:"https://www.freecodecamp.org/learn/javascript-algorithms-and-data-structures/"}},
+   {id:"w1-2", text:"Async/await and destructuring"},
+   {id:"w1-3", text:"Spread and rest operators"},
+   {id:"w1-4", text:"Practice: rewrite 5 CS50 C snippets' logic in JS"},
+   {id:"w1-5", text:"Recall check: what JS concept felt closest to C, what felt foreign", reflect:true},
+ ]},
+ {id:2, month:1, title:"React core concepts", tasks:[
+   {id:"w2-1", text:"react.dev Learn: Describing the UI", resource:{label:"react.dev/learn", url:"https://react.dev/learn"}},
+   {id:"w2-2", text:"react.dev Learn: Adding Interactivity"},
+   {id:"w2-3", text:"react.dev Learn: Managing State"},
+   {id:"w2-4", text:"Build a static components+props page (ReactFacts-style)"},
+   {id:"w2-5", text:"Recall check: explain useState out loud, no notes", reflect:true},
+ ]},
+ {id:3, month:1, title:"Expo setup + first apps", tasks:[
+   {id:"w3-1", text:"Install Node, VS Code, Expo CLI", resource:{label:"Expo: Get started", url:"https://expo.dev/learn"}},
+   {id:"w3-2", text:"npx create-expo-app — run Hello World on your iPhone via Expo Go"},
+   {id:"w3-3", text:"Build a counter app"},
+   {id:"w3-4", text:"Build a to-do list (local state only)"},
+   {id:"w3-5", text:"Recall check: what broke, how you fixed it before asking Codex", reflect:true},
+ ]},
+ {id:4, month:1, title:"Navigation", tasks:[
+   {id:"w4-1", text:"React Navigation: install + stack navigator", resource:{label:"reactnavigation.org", url:"https://reactnavigation.org/docs/getting-started"}},
+   {id:"w4-2", text:"Add a tab navigator"},
+   {id:"w4-3", text:"Rebuild to-do as 3-screen app (list / add / settings)"},
+   {id:"w4-4", text:"Interleave: 15 min revisiting Week 1 array methods"},
+   {id:"w4-5", text:"Recall check: sketch your app's screen flow from memory", reflect:true},
+ ]},
+ {id:5, month:2, title:"Supabase setup", tasks:[
+   {id:"w5-1", text:"Create Supabase project + tables", resource:{label:"Supabase + Expo tutorial", url:"https://supabase.com/docs/guides/getting-started/tutorials/with-expo-react-native"}},
+   {id:"w5-2", text:"Follow the official Expo+Supabase tutorial: connect client"},
+   {id:"w5-3", text:"Recall check: difference between anon key and service key", reflect:true},
+ ]},
+ {id:6, month:2, title:"Auth flow", tasks:[
+   {id:"w6-1", text:"Build signup/login screens", resource:{label:"Supabase Auth quickstart (RN)", url:"https://supabase.com/docs/guides/auth/quickstarts/react-native"}},
+   {id:"w6-2", text:"Persist session with AsyncStorage"},
+   {id:"w6-3", text:"Add logout"},
+   {id:"w6-4", text:"Interleave: 15 min review of Week 2 React state"},
+   {id:"w6-5", text:"Recall check: trace what happens end to end when a user logs in", reflect:true},
+ ]},
+ {id:7, month:2, title:"CRUD against Supabase", tasks:[
+   {id:"w7-1", text:"Create task table + Row Level Security policy", resource:{label:"Supabase CRUD tutorial", url:"https://supabase.com/docs/guides/getting-started/tutorials/with-expo-react-native"}},
+   {id:"w7-2", text:"Build create/read task screens"},
+   {id:"w7-3", text:"Build update/delete"},
+   {id:"w7-4", text:"Recall check: explain RLS to someone who's never heard of it", reflect:true},
+ ]},
+ {id:8, month:2, title:"State management (only if needed)", tasks:[
+   {id:"w8-1", text:"Notice: is prop-drilling actually annoying you yet?"},
+   {id:"w8-2", text:"If yes — install Zustand, refactor one screen", resource:{label:"Zustand docs", url:"https://zustand.docs.pmnd.rs/getting-started/introduction"}},
+   {id:"w8-3", text:"If no — skip it, review your current code structure instead"},
+   {id:"w8-4", text:"Spaced review: revisit Week 4 navigation code — still make sense?"},
+   {id:"w8-5", text:"Recall check: what part of the app would confuse future-you most", reflect:true},
+ ]},
+ {id:9, month:3, title:"UI pass", tasks:[
+   {id:"w9-1", text:"Pick one reference app's spacing/type scale to match", resource:{label:"React Native styling docs", url:"https://reactnative.dev/docs/style"}},
+   {id:"w9-2", text:"Apply a consistent color + spacing system across screens"},
+   {id:"w9-3", text:"Recall check: what makes it feel 'well designed' vs just 'working'", reflect:true},
+ ]},
+ {id:10, month:3, title:"Edge cases", tasks:[
+   {id:"w10-1", text:"Add loading states"},
+   {id:"w10-2", text:"Add empty states"},
+   {id:"w10-3", text:"Wrap every Supabase call in try/catch with real error messages"},
+   {id:"w10-4", text:"Interleave: 15 min re-reading Week 6 auth flow"},
+ ]},
+ {id:11, month:3, title:"Real device testing", tasks:[
+   {id:"w11-1", text:"Use the app daily as a real user — log 3 bugs"},
+   {id:"w11-2", text:"Fix the 3 bugs"},
+   {id:"w11-3", text:"Recall check: where would a first-time user get stuck", reflect:true},
+ ]},
+ {id:12, month:3, title:"Demo + ship", tasks:[
+   {id:"w12-1", text:"Screen record a 60–90s demo on your iPhone"},
+   {id:"w12-2", text:"Write a short case study: problem, stack, what you learned"},
+   {id:"w12-3", text:"Full spaced review: skim all 11 weeks of recall notes"},
+   {id:"w12-4", text:"Decide: ship to TestFlight/Play internal test, or park as portfolio piece", reflect:true},
+ ]},
+];
+
+const MONTH_LABELS = {1:"Month 1 — Fundamentals", 2:"Month 2 — Real app skeleton", 3:"Month 3 — Polish and ship"};
+
+const RESOURCE_GROUPS = [
+ {title:"Month 1 — Fundamentals", links:[
+   {label:"freeCodeCamp — JavaScript Algorithms & Data Structures", url:"https://www.freecodecamp.org/learn/javascript-algorithms-and-data-structures/"},
+   {label:"react.dev — Learn React (official docs)", url:"https://react.dev/learn"},
+   {label:"Expo — Get started", url:"https://expo.dev/learn"},
+   {label:"React Navigation — Getting started", url:"https://reactnavigation.org/docs/getting-started"},
+ ]},
+ {title:"Month 2 — Real app skeleton", links:[
+   {label:"Supabase + Expo React Native tutorial (official)", url:"https://supabase.com/docs/guides/getting-started/tutorials/with-expo-react-native"},
+   {label:"Supabase Auth quickstart — React Native", url:"https://supabase.com/docs/guides/auth/quickstarts/react-native"},
+   {label:"Zustand — Getting started", url:"https://zustand.docs.pmnd.rs/getting-started/introduction"},
+ ]},
+ {title:"Month 3 — Polish and ship", links:[
+   {label:"React Native — Style / Flexbox docs", url:"https://reactnative.dev/docs/style"},
+ ]},
+ {title:"Optional — one linear course", links:[
+   {label:"freeCodeCamp YouTube — React Native, Supabase, Next.js course", url:"https://www.freecodecamp.org/news/mobile-app-development-course-with-react-native-supabase-nextjs/"},
+ ]},
+];
+
+const TIPS = [
+ "Recall before you re-read. Try to explain today's concept from memory before checking the docs again — that struggle is what makes it stick.",
+ "Mix it up. Spend your last 15 minutes today on something from an earlier week, not just today's topic. Interleaving beats single-topic marathons.",
+ "Struggle is part of encoding. If it feels hard, that's often the point — don't rush to Codex before you've tried.",
+ "Motivation follows small wins, not the other way around. One task done today keeps the whole system alive.",
+ "Sleep consolidates memory. Don't cram new material the night before a review day.",
+ "Spacing beats cramming. Reviewing something three times over two weeks beats reviewing it three times in one sitting.",
+ "Write it before you look it up. Retrieval — actively pulling an answer from memory — builds stronger recall than passive rereading.",
+ "You choose the order. Nothing here has to happen in a fixed sequence today — pick what fits your energy.",
+ "Progress you can see matters more than progress you're told about. That's why every task here counts visibly.",
+ "A missed day isn't a failed streak. Long streaks are just many restarts nobody saw.",
+];
+
+/* ---------------- STATE ---------------- */
+
+const STORAGE_KEY = "build-track-state-v1";
+let state = null;
+let loaded = false;
+
+function defaultState(){
+  return {
+    streak: { current:0, longest:0, freezesLeft:1, freezeWeekKey:null, lastActiveDate:null },
+    xp: 0,
+    doneTasks: {},
+    journal: {},
+    reviewSchedule: {},
+    activeTab: "today",
+    openWeek: null,
+    lastBannerShown: null,
+  };
+}
+
+function todayKey(){
+  const d = new Date();
+  const off = d.getTimezoneOffset();
+  const local = new Date(d.getTime() - off*60000);
+  return local.toISOString().slice(0,10);
+}
+function daysBetween(a,b){
+  return Math.round((new Date(b) - new Date(a)) / 86400000);
+}
+function isoWeekKey(dateStr){
+  const d = new Date(dateStr+"T00:00:00");
+  const day = (d.getDay()+6)%7; // Mon=0
+  const monday = new Date(d); monday.setDate(d.getDate()-day);
+  return monday.toISOString().slice(0,10);
+}
+function addDays(dateStr, n){
+  const d = new Date(dateStr+"T00:00:00");
+  d.setDate(d.getDate()+n);
+  return d.toISOString().slice(0,10);
+}
+
+function loadState(){
+  try{
+    const raw = localStorage.getItem(STORAGE_KEY);
+    state = raw ? JSON.parse(raw) : defaultState();
+  }catch(e){
+    state = defaultState();
+  }
+  reconcileStreak();
+  loaded = true;
+  renderAll();
+}
+
+let saveTimer = null;
+function persist(){
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(()=>{
+    try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+    catch(e){ /* storage full or unavailable — silent, will retry on next change */ }
+  }, 250);
+}
+
+/* Streak reconciliation, run once on load */
+function reconcileStreak(){
+  const t = todayKey();
+  const s = state.streak;
+  const wk = isoWeekKey(t);
+  if(s.freezeWeekKey !== wk){ s.freezeWeekKey = wk; s.freezesLeft = 1; }
+
+  if(!s.lastActiveDate){ return; } // first ever run
+  const gap = daysBetween(s.lastActiveDate, t);
+  if(gap <= 1){ return; } // still fine, same day or consecutive
+  if(gap === 2 && s.freezesLeft > 0){
+    s.freezesLeft -= 1;
+    state.lastBannerShown = {type:"freeze", date:t};
+  } else if(gap >= 2){
+    if(s.current > s.longest) s.longest = s.current;
+    s.current = 0;
+    state.lastBannerShown = {type:"reset", date:t};
+  }
+}
+
+function checkInToday(){
+  const t = todayKey();
+  const s = state.streak;
+  if(s.lastActiveDate === t) return; // already counted today
+  s.current += 1;
+  if(s.current > s.longest) s.longest = s.current;
+  s.lastActiveDate = t;
+}
+
+/* ---------------- TASK LOGIC ---------------- */
+
+function allTasks(){ return WEEKS.flatMap(w=>w.tasks); }
+function weekDone(week){ return week.tasks.every(t=>state.doneTasks[t.id]); }
+function weekProgress(week){
+  const done = week.tasks.filter(t=>state.doneTasks[t.id]).length;
+  return {done, total: week.tasks.length};
+}
+
+function toggleTask(taskId){
+  const was = !!state.doneTasks[taskId];
+  state.doneTasks[taskId] = !was;
+  if(!was){
+    state.xp += 10;
+    checkInToday();
+  } else {
+    state.xp = Math.max(0, state.xp - 10);
+  }
+  // check for newly-completed weeks -> schedule review
+  WEEKS.forEach(w=>{
+    if(weekDone(w) && !state.reviewSchedule[w.id]){
+      const t = todayKey();
+      state.reviewSchedule[w.id] = {stage:0, completedAt:t, nextDate: addDays(t,3), mastered:false};
+    }
+    if(!weekDone(w) && state.reviewSchedule[w.id]){
+      delete state.reviewSchedule[w.id]; // unmark if they un-check something
+    }
+  });
+  persist();
+  renderAll();
+}
+
+const REVIEW_INTERVALS = [3,7,14,30];
+function markReviewed(weekId){
+  const r = state.reviewSchedule[weekId];
+  if(!r) return;
+  const t = todayKey();
+  if(r.stage >= REVIEW_INTERVALS.length-1){
+    r.mastered = true;
+  } else {
+    r.stage += 1;
+    r.nextDate = addDays(t, REVIEW_INTERVALS[r.stage]);
+  }
+  persist();
+  renderAll();
+}
+
+function saveJournal(taskId, text){
+  state.journal[taskId] = {text, date: todayKey()};
+  persist();
+}
+
+/* ---------------- RENDER ---------------- */
+
+function levelFromXP(xp){ return Math.floor(xp/100)+1; }
+
+function renderHeader(){
+  document.getElementById("streakVal").textContent = state.streak.current;
+  document.getElementById("levelVal").textContent = levelFromXP(state.xp);
+
+  const t = todayKey();
+  const wkStart = isoWeekKey(t);
+  const row = document.getElementById("brickRow");
+  row.innerHTML = "";
+  for(let i=0;i<7;i++){
+    const d = addDays(wkStart,i);
+    const filled = state.streak.lastActiveDate && d <= state.streak.lastActiveDate && daysBetween(d, state.streak.lastActiveDate) < state.streak.current;
+    const isToday = d === t;
+    const div = document.createElement("div");
+    div.className = "brick" + (d <= t && (state.streak.lastActiveDate && d <= state.streak.lastActiveDate) ? " filled" : "") + (isToday ? " today" : "");
+    row.appendChild(div);
+  }
+}
+
+function renderBanner(){
+  const el = document.getElementById("streakBanner");
+  const b = state.lastBannerShown;
+  if(!b || b.date !== todayKey()){ el.className = "streak-msg-banner"; return; }
+  if(b.type === "freeze"){
+    el.textContent = "One day missed — your weekly streak freeze covered it. Streak's still alive.";
+    el.className = "streak-msg-banner freeze show";
+  } else {
+    el.textContent = "Streak reset after a gap — that's fine. Longest streak is saved. Today starts a new one.";
+    el.className = "streak-msg-banner reset show";
+  }
+}
+
+function currentWeekObj(){
+  const firstUnfinished = WEEKS.find(w=>!weekDone(w));
+  return firstUnfinished || WEEKS[WEEKS.length-1];
+}
+
+function renderToday(){
+  const w = currentWeekObj();
+  document.getElementById("todaySub").textContent = `Week ${w.id} of 12 — ${w.title}`;
+  const dayIdx = Math.floor(Date.now()/86400000) % TIPS.length;
+  document.getElementById("tipText").textContent = TIPS[dayIdx];
+
+  const card = document.getElementById("todayTasksCard");
+  card.innerHTML = "";
+  w.tasks.forEach(t=>renderTaskRow(card, t));
+  if(w.tasks.length === 0){
+    card.innerHTML = '<div class="empty-note">Nothing scheduled — check the Plan tab.</div>';
+  }
+}
+
+function renderTaskRow(container, t){
+  const done = !!state.doneTasks[t.id];
+  const row = document.createElement("div");
+  row.className = "task";
+
+  const check = document.createElement("div");
+  check.className = "check" + (done ? " done" : "");
+  check.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="#0d1a17" stroke-width="3"><path d="M20 6 9 17l-5-5"/></svg>';
+  check.onclick = ()=>toggleTask(t.id);
+
+  const body = document.createElement("div");
+  body.className = "task-body";
+  const txt = document.createElement("div");
+  txt.className = "task-text" + (done ? " done" : "");
+  txt.textContent = t.text;
+  body.appendChild(txt);
+
+  if(t.resource){
+    const r = document.createElement("div");
+    r.className = "task-resource";
+    r.innerHTML = `<a href="${t.resource.url}" target="_blank" rel="noopener">↗ ${t.resource.label}</a>`;
+    body.appendChild(r);
+  }
+
+  if(t.reflect && done){
+    const rb = document.createElement("div");
+    rb.className = "reflect-box";
+    const existing = state.journal[t.id]?.text || "";
+    rb.innerHTML = `<div class="reflect-label">RECALL — WRITE IT, DON'T LOOK IT UP</div><textarea placeholder="Type from memory...">${existing}</textarea>`;
+    const ta = rb.querySelector("textarea");
+    ta.oninput = ()=>saveJournal(t.id, ta.value);
+    body.appendChild(rb);
+  }
+
+  row.appendChild(check);
+  row.appendChild(body);
+  container.appendChild(row);
+}
+
+function renderPlan(){
+  const list = document.getElementById("planList");
+  list.innerHTML = "";
+  let lastMonth = null;
+  WEEKS.forEach(w=>{
+    if(w.month !== lastMonth){
+      lastMonth = w.month;
+      const ml = document.createElement("div");
+      ml.className = "month-label";
+      ml.textContent = MONTH_LABELS[w.month];
+      list.appendChild(ml);
+    }
+    const block = document.createElement("div");
+    block.className = "week-block";
+    const prog = weekProgress(w);
+    const isOpen = state.openWeek === w.id;
+    const complete = weekDone(w);
+
+    const head = document.createElement("div");
+    head.className = "week-head" + (isOpen ? " open" : "");
+    head.onclick = ()=>{ state.openWeek = isOpen ? null : w.id; renderPlan(); };
+    head.innerHTML = `
+      <div class="week-left">
+        <div class="week-num${complete?" complete":""}">${complete? "✓" : "W"+w.id}</div>
+        <div>
+          <div class="week-title">${w.title}</div>
+          <div class="week-progress-text">${prog.done}/${prog.total} done</div>
+        </div>
+      </div>
+      <div class="chevron${isOpen?" open":""}">▾</div>
+    `;
+    block.appendChild(head);
+
+    const body = document.createElement("div");
+    body.className = "week-body" + (isOpen ? " open" : "");
+    w.tasks.forEach(t=>renderTaskRow(body, t));
+    block.appendChild(body);
+
+    list.appendChild(block);
+  });
+}
+
+function renderResources(){
+  const list = document.getElementById("resList");
+  list.innerHTML = "";
+  RESOURCE_GROUPS.forEach(g=>{
+    const grp = document.createElement("div");
+    grp.className = "res-group";
+    const title = document.createElement("div");
+    title.className = "res-group-title";
+    title.textContent = g.title;
+    grp.appendChild(title);
+    g.links.forEach(l=>{
+      const a = document.createElement("a");
+      a.className = "res-link";
+      a.href = l.url; a.target = "_blank"; a.rel = "noopener";
+      a.innerHTML = `<span class="res-link-text">${l.label}</span><span class="res-link-arrow">↗</span>`;
+      grp.appendChild(a);
+    });
+    list.appendChild(grp);
+  });
+}
+
+function renderProgress(){
+  const total = allTasks().length;
+  const done = allTasks().filter(t=>state.doneTasks[t.id]).length;
+  const weeksDone = WEEKS.filter(w=>weekDone(w)).length;
+
+  document.getElementById("statXP").textContent = state.xp;
+  document.getElementById("statLongest").textContent = Math.max(state.streak.longest, state.streak.current);
+  document.getElementById("statTasks").textContent = `${done}/${total}`;
+  document.getElementById("statWeeks").textContent = `${weeksDone}/12`;
+  document.getElementById("overallBar").style.width = `${Math.round((done/total)*100)}%`;
+
+  const revList = document.getElementById("reviewList");
+  revList.innerHTML = "";
+  const t = todayKey();
+  const dueEntries = Object.entries(state.reviewSchedule).filter(([id,r])=>!r.mastered);
+  if(dueEntries.length === 0){
+    revList.innerHTML = '<div class="empty-note">No completed weeks yet — finish one to start the review cycle.</div>';
+  } else {
+    dueEntries.forEach(([id,r])=>{
+      const w = WEEKS.find(w=>w.id == id);
+      const due = r.nextDate <= t;
+      const item = document.createElement("div");
+      item.className = "review-item";
+      item.innerHTML = `
+        <div>
+          <div class="review-left">Week ${w.id} — ${w.title}</div>
+          <div class="review-sub">${due ? "Due now" : "Due " + r.nextDate}</div>
+        </div>
+        ${due ? `<button class="btn-small" onclick="markReviewed(${w.id})">Reviewed</button>` : ""}
+      `;
+      revList.appendChild(item);
+    });
+  }
+
+  const jList = document.getElementById("journalList");
+  jList.innerHTML = "";
+  const entries = Object.entries(state.journal).sort((a,b)=> b[1].date.localeCompare(a[1].date));
+  if(entries.length === 0){
+    jList.innerHTML = '<div class="empty-note">Your recall notes will show up here as you complete reflection tasks.</div>';
+  } else {
+    entries.slice(0,8).forEach(([taskId,j])=>{
+      const task = allTasks().find(t=>t.id===taskId);
+      const div = document.createElement("div");
+      div.className = "task";
+      div.style.borderBottom = "1px solid var(--border-soft)";
+      div.innerHTML = `<div style="flex:1"><div style="font-size:11px;color:var(--text-faint);margin-bottom:2px;">${j.date}</div><div style="font-size:13px;">${task ? task.text : ""}</div><div style="font-size:12.5px;color:var(--text-dim);margin-top:4px;">${j.text || "(no note written)"}</div></div>`;
+      jList.appendChild(div);
+    });
+  }
+}
+
+function renderAll(){
+  if(!loaded) return;
+  renderHeader();
+  renderBanner();
+  renderToday();
+  renderPlan();
+  renderResources();
+  renderProgress();
+}
+
+/* ---------------- NAV / MODAL ---------------- */
+
+function setTab(tab){
+  state.activeTab = tab;
+  persist();
+  document.querySelectorAll(".screen").forEach(s=>s.classList.remove("active"));
+  document.getElementById("screen-"+tab).classList.add("active");
+  document.querySelectorAll(".navbtn").forEach(b=>b.classList.toggle("active", b.dataset.tab===tab));
+}
+
+const MODALS = {
+  install: {
+    title: "Add to Home Screen",
+    body: `
+      <p><b>On your iPhone, in Safari:</b></p>
+      <ol>
+        <li>Make sure you're on your GitHub Pages link (not claude.ai).</li>
+        <li>Tap the <b>Share</b> icon at the bottom of the screen.</li>
+        <li>Scroll down and tap <b>Add to Home Screen</b>.</li>
+        <li>Name it <b>Build//Track</b> and tap <b>Add</b>.</li>
+      </ol>
+      <p>It'll sit on your home screen with an icon like any other app, and open full-screen with no browser bar. Your progress is saved on your phone automatically — reopening the icon loads it right where you left off.</p>
+    `
+  }
+};
+function openModal(key){
+  const m = MODALS[key];
+  document.getElementById("modalTitle").textContent = m.title;
+  document.getElementById("modalBody").innerHTML = m.body;
+  document.getElementById("modalOverlay").classList.add("open");
+}
+function closeModal(){ document.getElementById("modalOverlay").classList.remove("open"); }
+
+/* ---------------- INIT ---------------- */
+loadState();
+</script>
+</body>
+</html>
